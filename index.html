@@ -1,0 +1,331 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080808">
+<title>BPM Motion</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #080808;
+    color: white;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 35px;
+    padding: 30px 20px;
+}
+
+h1 {
+    font-size: clamp(30px, 5vw, 65px);
+    color: #ff2020;
+    letter-spacing: 5px;
+    text-align: center;
+}
+
+.subtitle {
+    color: #888;
+    font-size: 15px;
+    letter-spacing: 2px;
+}
+
+#bpmText {
+    font-size: clamp(40px, 8vw, 75px);
+    font-weight: bold;
+}
+
+.track {
+    width: min(90%, 1100px);
+    height: 8px;
+    background: #292929;
+    border-radius: 50px;
+    position: relative;
+}
+
+.dot {
+    width: 32px;
+    height: 32px;
+    background: #ff2020;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
+    box-shadow: 0 0 25px #ff2020;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    width: min(95%, 650px);
+}
+
+button {
+    min-width: 65px;
+    padding: 15px 20px;
+    border: 1px solid #333;
+    border-radius: 12px;
+    background: #181818;
+    color: white;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #ff2020;
+    border-color: red;
+}
+
+button:active {
+    transform: scale(0.94);
+}
+
+button.active {
+    background: #ff2020;
+    border-color: red;
+}
+
+#stopBtn {
+    width: 200px;
+    padding: 17px;
+    background: #ff2020;
+    border: none;
+    font-size: 20px;
+}
+
+footer {
+    color: #555;
+    font-size: 13px;
+    text-align: center;
+}
+
+/* TABLET */
+@media (max-width: 900px) {
+    body {
+        gap: 30px;
+    }
+
+    .track {
+        width: 92%;
+    }
+
+    .buttons {
+        width: 95%;
+    }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+    body {
+        padding: 20px 12px;
+        gap: 30px;
+    }
+
+    h1 {
+        font-size: 32px;
+        letter-spacing: 3px;
+    }
+
+    #bpmText {
+        font-size: 45px;
+    }
+
+    .track {
+        width: 95%;
+        height: 6px;
+    }
+
+    .dot {
+        width: 28px;
+        height: 28px;
+    }
+
+    .buttons {
+        width: 100%;
+        gap: 9px;
+    }
+
+    button {
+        min-width: 58px;
+        padding: 13px 14px;
+        font-size: 15px;
+        border-radius: 10px;
+    }
+
+    #stopBtn {
+        width: 85%;
+        max-width: 300px;
+        padding: 16px;
+    }
+}
+
+/* SMALL MOBILE */
+@media (max-width: 360px) {
+    h1 {
+        font-size: 27px;
+    }
+
+    button {
+        min-width: 52px;
+        padding: 12px;
+        font-size: 14px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<h1>BPM MOTION</h1>
+
+<p class="subtitle">RHYTHM • SPEED • MOTION</p>
+
+<h2 id="bpmText">150 BPM</h2>
+
+<div class="track" id="track">
+    <div class="dot" id="dot"></div>
+</div>
+
+<div class="buttons">
+    <button onclick="setBPM(60,this)">60</button>
+    <button onclick="setBPM(80,this)">80</button>
+    <button onclick="setBPM(100,this)">100</button>
+    <button onclick="setBPM(120,this)">120</button>
+    <button onclick="setBPM(140,this)">140</button>
+    <button class="active" onclick="setBPM(150,this)">150</button>
+    <button onclick="setBPM(160,this)">160</button>
+    <button onclick="setBPM(180,this)">180</button>
+    <button onclick="setBPM(200,this)">200</button>
+    <button onclick="setBPM(250,this)">250</button>
+    <button onclick="setBPM(300,this)">300</button>
+</div>
+
+<button id="stopBtn" onclick="toggle()">START</button>
+
+<footer>
+    BPM MOTION © 2026
+</footer>
+
+<script>
+const dot = document.getElementById("dot");
+const track = document.getElementById("track");
+const bpmText = document.getElementById("bpmText");
+const stopBtn = document.getElementById("stopBtn");
+
+let bpm = 150;
+let position = 0;
+let direction = 1;
+let running = false;
+let previousTime = 0;
+let audio = null;
+
+function startAudio() {
+    if (!audio) {
+        audio = new (window.AudioContext ||
+        window.webkitAudioContext)();
+    }
+
+    if (audio.state === "suspended") {
+        audio.resume();
+    }
+}
+
+function playSound() {
+    if (!audio) return;
+
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+
+    oscillator.type = "square";
+    oscillator.frequency.value = 180;
+
+    gain.gain.setValueAtTime(0.3, audio.currentTime);
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        audio.currentTime + 0.08
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+
+    oscillator.start();
+    oscillator.stop(audio.currentTime + 0.08);
+}
+
+function setBPM(value, button) {
+    startAudio();
+
+    bpm = value;
+    bpmText.textContent = value + " BPM";
+
+    document.querySelectorAll(".buttons button")
+    .forEach(btn => btn.classList.remove("active"));
+
+    button.classList.add("active");
+}
+
+function toggle() {
+    startAudio();
+
+    running = !running;
+
+    stopBtn.textContent = running ? "STOP" : "START";
+
+    previousTime = 0;
+
+    if (running) {
+        requestAnimationFrame(animate);
+    }
+}
+
+function animate(time) {
+    if (!running) return;
+
+    if (previousTime === 0) {
+        previousTime = time;
+    }
+
+    let delta = (time - previousTime) / 1000;
+    previousTime = time;
+
+    let max = track.clientWidth - dot.offsetWidth;
+
+    position += direction * max * bpm / 60 * delta;
+
+    if (position >= max) {
+        position = max;
+        direction = -1;
+        playSound();
+    }
+
+    if (position <= 0) {
+        position = 0;
+        direction = 1;
+        playSound();
+    }
+
+    dot.style.left = position + "px";
+
+    requestAnimationFrame(animate);
+}
+</script>
+
+</body>
+</html>
